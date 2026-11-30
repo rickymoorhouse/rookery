@@ -1,6 +1,6 @@
 ---
 import type { Post } from '../utils';
-import { url, formatDate, readingTime } from '../utils';
+import { url, formatDate, readingTime, slugifyTag } from '../utils';
 
 interface Props {
   posts: Post[];
@@ -18,6 +18,15 @@ const { posts } = Astro.props;
         </time>
         <a href={url(`/posts/${post.id}/`)}>{post.data.title}</a>
         <p>{post.data.description}</p>
+        {post.data.tags.length > 0 && (
+          <ul class="tags">
+            {post.data.tags.slice(0, 3).map((tag) => (
+              <li>
+                <a href={url(`/tags/${slugifyTag(tag)}/`)}>{tag}</a>
+              </li>
+            ))}
+          </ul>
+        )}
       </li>
     ))
   }

@@ -62,6 +62,7 @@ nav { display: flex; gap: 1rem; font-size: 0.95rem; }
 .post-list time { display: block; font-size: 0.85rem; color: var(--muted); }
 .post-list a { font-size: 1.2rem; font-weight: 600; }
 .post-list p { margin: 0.25rem 0 0; }
+.post-list .tags { margin: 0.5rem 0 0; font-size: 0.8rem; }
 
 .meta { color: var(--muted); font-size: 0.9rem; margin: 0; }
 .tags { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; font-size: 0.85rem; }
