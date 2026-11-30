@@ -55,6 +55,25 @@ The client renders the choices, and the client reports `ALLOW_ONCE`. Google rece
 formed answer from the software that holds the token. It has no way, in that flow, to tell whether
 a person pressed anything.
 
+## What the tool list says in advance
+
+I wanted to check something myself rather than take it from the documents. Google's guide says
+`tools/list` "returns available tools independently of token scopes", and the Gmail server at
+`gmailmcp.googleapis.com/mcp/v1` answered it on 30 November with no token at all. It lists 30
+tools. None of them says, in its description or its annotations, that a call may stop and wait
+for a person. `send_message` is annotated `readOnlyHint: false`, `destructiveHint: false` and
+`openWorldHint: false`, exactly like `create_draft`, although only one of them reaches anyone
+outside the mailbox. The
+[annotations in the MCP schema](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/schema/2026-07-28/schema.ts)
+are four hints and a title, and none of them means "needs approval".
+
+So a host cannot plan for the dialog from the tool list. It finds out when a call comes back
+`input_required`, which the guide tells clients to expect "on any tools/call invocation". The guide
+also warns that a model which thinks `send_message` would go out unreviewed may fall back to
+writing a draft, and Google's fix is a paragraph to paste into the agent's system prompt. That is a small thing, but it is a gap in the contract:
+the one behaviour a host most needs to design its interface around is not described anywhere it
+can read before calling.
+
 ## The counter-argument, which is mostly right
 
 The obvious reply is that this does not matter. A host that would lie about the dialog already
