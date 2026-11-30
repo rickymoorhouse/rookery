@@ -2,7 +2,7 @@
 import { render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import Comments from '../../components/Comments.astro';
-import { getPublishedPosts, url, formatDate, slugifyTag, type Post } from '../../utils';
+import { getPublishedPosts, url, formatDate, readingTime, slugifyTag, type Post } from '../../utils';
 
 export async function getStaticPaths() {
   const posts = await getPublishedPosts();
@@ -12,6 +12,7 @@ export async function getStaticPaths() {
 const { post } = Astro.props as { post: Post };
 const { Content } = await render(post);
 const { title, description, pubDate, updatedDate, tags } = post.data;
+const minutes = readingTime(post.body);
 ---
 
 <Base
@@ -29,6 +30,7 @@ const { title, description, pubDate, updatedDate, tags } = post.data;
       <p class="meta">
         <time datetime={pubDate.toISOString()}>{formatDate(pubDate)}</time>
         {updatedDate && <span> · updated {formatDate(updatedDate)}</span>}
+        <span> · {minutes} min read</span>
       </p>
       {
         tags.length > 0 && (

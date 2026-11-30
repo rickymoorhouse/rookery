@@ -29,3 +29,12 @@ export function slugifyTag(tag: string): string {
 export function formatDate(date: Date): string {
   return date.toLocaleDateString('en-GB', { year: 'numeric', month: 'long', day: 'numeric' });
 }
+
+/** Minutes to read a post's Markdown at 220 words a minute, never less than one. */
+export function readingTime(markdown = ''): number {
+  const words = markdown
+    .replace(/^---[\s\S]*?---/, '')
+    .split(/\s+/)
+    .filter(Boolean).length;
+  return Math.max(1, Math.round(words / 220));
+}

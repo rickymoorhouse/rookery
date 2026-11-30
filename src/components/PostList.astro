@@ -1,6 +1,6 @@
 ---
 import type { Post } from '../utils';
-import { url, formatDate } from '../utils';
+import { url, formatDate, readingTime } from '../utils';
 
 interface Props {
   posts: Post[];
@@ -13,7 +13,9 @@ const { posts } = Astro.props;
   {
     posts.map((post) => (
       <li>
-        <time datetime={post.data.pubDate.toISOString()}>{formatDate(post.data.pubDate)}</time>
+        <time datetime={post.data.pubDate.toISOString()}>
+          {formatDate(post.data.pubDate)} · {readingTime(post.body)} min read
+        </time>
         <a href={url(`/posts/${post.id}/`)}>{post.data.title}</a>
         <p>{post.data.description}</p>
       </li>
