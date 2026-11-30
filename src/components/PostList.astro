@@ -1,6 +1,6 @@
 ---
 import type { Post } from '../utils';
-import { url, formatDate } from '../utils';
+import { url, formatDate, readingTime, slugifyTag } from '../utils';
 
 interface Props {
   posts: Post[];
@@ -13,9 +13,20 @@ const { posts } = Astro.props;
   {
     posts.map((post) => (
       <li>
-        <time datetime={post.data.pubDate.toISOString()}>{formatDate(post.data.pubDate)}</time>
+        <time datetime={post.data.pubDate.toISOString()}>
+          {formatDate(post.data.pubDate)} · {readingTime(post.body)} min read
+        </time>
         <a href={url(`/posts/${post.id}/`)}>{post.data.title}</a>
         <p>{post.data.description}</p>
+        {post.data.tags.length > 0 && (
+          <ul class="tags">
+            {post.data.tags.slice(0, 3).map((tag) => (
+              <li>
+                <a href={url(`/tags/${slugifyTag(tag)}/`)}>{tag}</a>
+              </li>
+            ))}
+          </ul>
+        )}
       </li>
     ))
   }

@@ -9,20 +9,41 @@
   color-scheme: light dark;
 }
 
+/* Dark follows the system unless a reader has chosen with the header button
+   (the choice is kept in data-theme on <html>, set by the script in Base.astro). */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme='light']) {
     --bg: #14171d;
     --text: #e6e8ec;
     --muted: #9aa1ad;
     --accent: #8db8e3;
     --rule: #2a2f38;
     --code-bg: #1d2129;
+    color-scheme: dark;
   }
-  .astro-code,
-  .astro-code span {
+  :root:not([data-theme='light']) .astro-code,
+  :root:not([data-theme='light']) .astro-code span {
     color: var(--shiki-dark) !important;
     background-color: var(--shiki-dark-bg) !important;
   }
+}
+
+:root[data-theme='dark'] {
+  --bg: #14171d;
+  --text: #e6e8ec;
+  --muted: #9aa1ad;
+  --accent: #8db8e3;
+  --rule: #2a2f38;
+  --code-bg: #1d2129;
+  color-scheme: dark;
+}
+:root[data-theme='dark'] .astro-code,
+:root[data-theme='dark'] .astro-code span {
+  color: var(--shiki-dark) !important;
+  background-color: var(--shiki-dark-bg) !important;
+}
+:root[data-theme='light'] {
+  color-scheme: light;
 }
 
 *,
@@ -52,6 +73,16 @@ a { color: var(--accent); }
 .brand { display: inline-flex; align-items: center; gap: 0.5rem; font-weight: 700; font-size: 1.25rem; color: var(--text); text-decoration: none; }
 .tagline { margin: 0.25rem 0 0.75rem; color: var(--muted); }
 nav { display: flex; gap: 1rem; font-size: 0.95rem; }
+.theme-toggle {
+  margin-left: auto;
+  font: inherit;
+  color: var(--accent);
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+.theme-toggle:hover { text-decoration: underline; }
 
 .intro { font-size: 1.15rem; margin-bottom: 2.5rem; padding-bottom: 1.5rem; border-bottom: 1px solid var(--rule); }
 .section-heading { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 0 0 1.5rem; }
@@ -62,6 +93,7 @@ nav { display: flex; gap: 1rem; font-size: 0.95rem; }
 .post-list time { display: block; font-size: 0.85rem; color: var(--muted); }
 .post-list a { font-size: 1.2rem; font-weight: 600; }
 .post-list p { margin: 0.25rem 0 0; }
+.post-list .tags { margin: 0.5rem 0 0; font-size: 0.8rem; }
 
 .meta { color: var(--muted); font-size: 0.9rem; margin: 0; }
 .tags { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; font-size: 0.85rem; }
@@ -72,6 +104,21 @@ nav { display: flex; gap: 1rem; font-size: 0.95rem; }
 code { font-size: 0.9em; background: var(--code-bg); padding: 0.1em 0.3em; border-radius: 4px; }
 pre { padding: 1rem; overflow-x: auto; border-radius: 6px; font-size: 0.9rem; }
 pre code { background: none; padding: 0; }
+pre { margin: 0; }
+.code-block { position: relative; margin: 1rem 0; }
+.copy-code {
+  position: absolute;
+  top: 0.4rem;
+  right: 0.4rem;
+  font: 0.75rem ui-sans-serif, system-ui, sans-serif;
+  color: var(--muted);
+  background: var(--bg);
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  padding: 0.15rem 0.5rem;
+  cursor: pointer;
+}
+.copy-code:hover, .copy-code:focus-visible { color: var(--text); }
 
 .comments { margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid var(--rule); }
 .comments h2 { font-size: 1.1rem; margin: 0 0 0.25rem; }
