@@ -43,6 +43,12 @@ That binding is the best part of the design, and it is the part to copy. An appr
 to one recipient cannot be replayed to send a different email. A model that has read a poisoned
 message cannot click the button, and cannot reuse an earlier yes for a new request.
 
+![An approval dialog drawn by the agent's host for a Google Calendar create_event call, with Don't allow and Allow once buttons and a menu offering "Always allow for these recipients" and "Always allow this tool". Beside it, the retried tools/call that Google receives, carrying only approval_choice ALLOW_ONCE.](./images/who-draws-the-approval-dialog.svg)
+
+*My drawing of how a host might render one of these prompts, using the Calendar example and the
+button layout from [Google's guide](https://developers.google.com/workspace/guides/mcp-elicitation).
+It is not a screenshot of any real product.*
+
 Now look at who sees the person. The MCP specification is explicit that in form mode the data
 "is exposed to the client" ([elicitation, 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/client/elicitation)).
 The client renders the choices, and the client reports `ALLOW_ONCE`. Google receives a correctly
