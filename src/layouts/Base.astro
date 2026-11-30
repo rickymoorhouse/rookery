@@ -87,6 +87,13 @@ const jsonLd =
     <meta name="author" content={AUTHOR} />
     <script is:inline type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
     <meta name="generator" content={Astro.generator} />
+    <!-- Apply a reader's saved theme before first paint, so there is no flash. -->
+    <script is:inline>
+      try {
+        const theme = localStorage.getItem('theme');
+        if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
+      } catch {}
+    </script>
     {goatcounter && (
       <script
         is:inline
@@ -103,6 +110,7 @@ const jsonLd =
     <Footer />
     <script>
       import '../scripts/copy-code';
+      import '../scripts/theme-toggle';
     </script>
   </body>
 </html>

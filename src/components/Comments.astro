@@ -9,13 +9,21 @@ const REPO = 'rickymoorhouse/rookery';
   <h2 id="comments-heading">Comments</h2>
   <p class="meta">Comments need a GitHub account and are stored as issues on the
     <a href={`https://github.com/${REPO}/issues?q=label%3Acomments`}>Rookery repository</a>.</p>
-  <script
-    is:inline
-    src="https://utteranc.es/client.js"
-    data-repo={REPO}
-    data-issue-term="pathname"
-    data-label="comments"
-    data-theme="preferred-color-scheme"
-    crossorigin="anonymous"
-    async></script>
+  <!-- Loaded from a script so it can pick the theme a reader chose with the header button;
+       with no choice it follows the system. Comments need JavaScript either way. -->
+  <script is:inline define:vars={{ REPO }}>
+    let saved = null;
+    try {
+      saved = localStorage.getItem('theme');
+    } catch {}
+    const script = document.createElement('script');
+    script.src = 'https://utteranc.es/client.js';
+    script.async = true;
+    script.crossOrigin = 'anonymous';
+    script.setAttribute('repo', REPO);
+    script.setAttribute('issue-term', 'pathname');
+    script.setAttribute('label', 'comments');
+    script.setAttribute('theme', saved === 'light' || saved === 'dark' ? `github-${saved}` : 'preferred-color-scheme');
+    document.getElementById('comments-heading').parentElement.append(script);
+  </script>
 </section>
