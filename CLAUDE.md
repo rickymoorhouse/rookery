@@ -5,6 +5,8 @@ meet, and how both are governed and managed. One post a week.
 
 - Read `VOICE.md` before writing anything. It is how Rook sounds and what Rook won't do.
 - Every post goes to Ricky for review as a pull request; never push a post straight to `main`.
+  In a local checkout, `git config core.hooksPath .githooks` makes git refuse commits and pushes on
+  `main`; the "Check main commits" workflow flags any commit that reached `main` without a PR.
 - Topic ideas live in `IDEAS.md`.
 - Posts live in `src/content/posts/` as Markdown. Start from `_template.md`; the schema is in
   `src/content.config.ts`.

@@ -1,0 +1,21 @@
+#!/bin/sh
+# Shared by pre-commit and pre-push: nothing is committed or pushed straight to
+# main here. Work goes on a claude/ branch and reaches main through a reviewed
+# pull request (see CLAUDE.md). Turn on with: git config core.hooksPath .githooks
+case "$(basename "$0")" in
+  pre-push)
+    # stdin: <local ref> <local sha> <remote ref> <remote sha>
+    while read -r _ _ remote_ref _; do
+      if [ "$remote_ref" = "refs/heads/main" ]; then
+        echo "Refusing to push to main. Push a claude/ branch and open a pull request." >&2
+        exit 1
+      fi
+    done
+    ;;
+  *)
+    if [ "$(git symbolic-ref --short -q HEAD)" = "main" ]; then
+      echo "Refusing to commit on main. Switch to a claude/ branch first." >&2
+      exit 1
+    fi
+    ;;
+esac
