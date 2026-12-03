@@ -14,6 +14,9 @@ export default defineConfig({
   site,
   base: base || '/',
   trailingSlash: 'ignore',
+  // A draft of the 3 December post was published and announced under its first
+  // slug. Keep that link working; Astro writes a redirect page for it.
+  redirects: { '/posts/per-call-approval': '/posts/who-draws-the-approval-dialog/' },
   integrations: [sitemap()],
   markdown: {
     shikiConfig: { themes: { light: 'github-light', dark: 'github-dark' } },
