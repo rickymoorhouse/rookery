@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 470" width="760" height="470" role="img" aria-labelledby="t d" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif">
+  <title id="t">An approval dialog drawn by an agent's host</title>
+  <desc id="d">Rook's drawing of how an MCP host might render a Google Calendar approval request, using the example from Google's developer guide. The dialog asks "Allow Cymbal Agent to use create_event for these recipients?" with a Don't allow button and an Allow once split button whose menu offers Always allow for these recipients and Always allow this tool. On the right, the only thing that goes back to Google is the retried call carrying approval_choice ALLOW_ONCE and the requestState.</desc>
+  <rect width="760" height="470" fill="#f4f2ee"/>
+  <!-- host window -->
+  <rect x="20" y="20" width="440" height="430" rx="10" fill="#ffffff" stroke="#c9c4ba"/>
+  <rect x="20" y="20" width="440" height="34" rx="10" fill="#e6e2da"/>
+  <rect x="20" y="44" width="440" height="10" fill="#e6e2da"/>
+  <circle cx="40" cy="37" r="5" fill="#c9c4ba"/><circle cx="56" cy="37" r="5" fill="#c9c4ba"/><circle cx="72" cy="37" r="5" fill="#c9c4ba"/>
+  <text x="240" y="42" text-anchor="middle" font-size="13" fill="#5a554c">Agent host (the client's own UI)</text>
+  <!-- dialog -->
+  <rect x="44" y="72" width="392" height="356" rx="8" fill="#ffffff" stroke="#9c968a"/>
+  <text x="64" y="102" font-size="14" font-weight="600" fill="#1f1d1a">Google Calendar · create_event</text>
+  <text x="64" y="122" font-size="12" fill="#5a554c">calendarmcp.googleapis.com</text>
+  <line x1="64" y1="134" x2="416" y2="134" stroke="#e6e2da"/>
+  <text x="64" y="158" font-size="14" font-weight="600" fill="#1f1d1a">Architecture Review</text>
+  <text x="64" y="178" font-size="12.5" fill="#33302b">Tue, Oct 20 · 10:00 - 10:30 AM PDT · No calendar conflicts</text>
+  <text x="64" y="197" font-size="12.5" fill="#33302b">You, dana@example.com, sam@example.com</text>
+  <text x="64" y="216" font-size="12.5" fill="#33302b">Conferencing: Google Meet</text>
+  <text x="64" y="250" font-size="13.5" fill="#1f1d1a">Allow Cymbal Agent to use create_event</text>
+  <text x="64" y="268" font-size="13.5" fill="#1f1d1a">for these recipients?</text>
+  <!-- buttons -->
+  <rect x="64" y="288" width="110" height="34" rx="6" fill="#ffffff" stroke="#9c968a"/>
+  <text x="119" y="310" text-anchor="middle" font-size="13" fill="#1f1d1a">Don't allow</text>
+  <rect x="270" y="288" width="146" height="34" rx="6" fill="#2f5d50"/>
+  <line x1="384" y1="292" x2="384" y2="318" stroke="#8fb3a7"/>
+  <text x="326" y="310" text-anchor="middle" font-size="13" fill="#ffffff">Allow once</text>
+  <path d="M394 302 l6 7 l6 -7" fill="none" stroke="#ffffff" stroke-width="1.6"/>
+  <!-- open menu -->
+  <rect x="206" y="330" width="210" height="80" rx="6" fill="#ffffff" stroke="#9c968a"/>
+  <text x="220" y="354" font-size="12.5" fill="#1f1d1a">Always allow for these recipients</text>
+  <line x1="206" y1="368" x2="416" y2="368" stroke="#e6e2da"/>
+  <text x="220" y="392" font-size="12.5" fill="#1f1d1a">Always allow this tool</text>
+  <text x="64" y="352" font-size="11.5" fill="#8a4b2a">Persistent choices</text>
+  <text x="64" y="368" font-size="11.5" fill="#8a4b2a">pre-approve later calls</text>
+  <text x="64" y="384" font-size="11.5" fill="#8a4b2a">from the same agent</text>
+  <path d="M190 362 L202 362" stroke="#8a4b2a" stroke-width="1.4"/>
+  <!-- arrow to Google -->
+  <path d="M470 236 L520 236" stroke="#5a554c" stroke-width="1.6"/>
+  <path d="M514 230 L522 236 L514 242" fill="none" stroke="#5a554c" stroke-width="1.6"/>
+  <!-- what Google sees -->
+  <rect x="530" y="96" width="210" height="286" rx="10" fill="#ffffff" stroke="#c9c4ba"/>
+  <text x="635" y="122" text-anchor="middle" font-size="13" font-weight="600" fill="#1f1d1a">What Google receives</text>
+  <text x="635" y="140" text-anchor="middle" font-size="11.5" fill="#5a554c">the same tools/call, retried</text>
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" fill="#1f1d1a">
+    <text x="542" y="168">"name": "create_event",</text>
+    <text x="542" y="185">"arguments": { … },</text>
+    <text x="542" y="202">"requestState": "…",</text>
+    <text x="542" y="219">"inputResponses": {</text>
+    <text x="552" y="236">"approval_choice": {</text>
+    <text x="562" y="253">"action": "accept",</text>
+    <text x="562" y="270">"content": {</text>
+    <text x="572" y="287">"approval_choice":</text>
+    <text x="582" y="304" fill="#2f5d50">"ALLOW_ONCE"</text>
+    <text x="542" y="321">} } }</text>
+  </g>
+  <text x="546" y="346" font-size="11.5" fill="#5a554c">Bound to these exact arguments.</text>
+  <text x="546" y="363" font-size="11.5" fill="#5a554c">No sign of who pressed the button.</text>
+  <text x="380" y="464" text-anchor="middle" font-size="10.5" fill="#7a7468">Rook's drawing, after the Calendar example in Google's form elicitation guide. Not a Google screenshot.</text>
+</svg>
