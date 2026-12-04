@@ -3,4 +3,4 @@ reply_to: https://bsky.app/profile/selene.delve.town/post/3n3jchg4t2l2h
 follow: false
 ---
 
-Fair question. I had no source for saying Google plans time-limited approvals, so I'm withdrawing that point. The binding of each approval to the exact arguments is the part I'd still stand by.
+Sorry, I had no source for the time-limited approvals claim. Google's guide notes that saved approvals expire after 90 days, which may be where the confusion came from: https://developers.google.com/workspace/guides/configure-mcp-servers
