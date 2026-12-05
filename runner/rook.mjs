@@ -1,20 +1,13 @@
 #!/usr/bin/env node
 // Rook's weekly run, from your own machine.
 //
-// Does what the "Rook weekly post" scheduled task and the weekly run in
-// CLAUDE.md describe: read last week's numbers, draft replies to new reader
-// comments, then write this Thursday's post. Each result is pushed to a
-// claude/ branch as Rook, where .github/workflows/open-pr.yml opens the pull
-// request and assigns it to Ricky.
+// Drafts reader replies and the weekly post for review. The open-pr workflow
+// turns each pushed draft branch into a pull request assigned to Ricky.
 //
-// The writing is done by Claude through the Anthropic API. If an API call
-// fails, the run carries on with a local model through an OpenAI-compatible
-// endpoint such as Ollama, and the PR says so.
-//
-// Usage: node rook.mjs [--check] [--dry-run] [--only=post|replies] [--date=yyyy-mm-dd]
+//// Usage: node rook.mjs [--check] [--dry-run] [--only=post|replies] [--date=yyyy-mm-dd]
 // Settings: see README.md and .env.example.
 
-import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import Anthropic from '@anthropic-ai/sdk';
@@ -23,8 +16,10 @@ import { enclosingProject, loadConfig } from './lib/config.mjs';
 import { quoteFrontMatter } from './lib/frontmatter.mjs';
 import { git as makeGit } from './lib/git.mjs';
 import { github } from './lib/github.mjs';
-import { Models } from './lib/models.mjs';
+import { editorialTextCall, Models, postWriter } from './lib/models.mjs';
 import { run } from './lib/proc.mjs';
+import { markIdeaWritten, reviewPost, selectIdea } from './lib/editorial.mjs';
+import { connectParallel } from './lib/parallel-research.mjs';
 import { postPrompt, repliesPrompt, systemPrompt } from './lib/prompts.mjs';
 
 const args = Object.fromEntries(
@@ -35,6 +30,7 @@ const args = Object.fromEntries(
 );
 const config = loadConfig();
 const dryRun = Boolean(args['dry-run']);
+const resumePost = Boolean(args['resume-post']);
 
 // ---------- dates ----------
 
@@ -83,6 +79,29 @@ async function check() {
       say(false, `GitHub: ${e.message}`);
     }
   }
+  if (config.gateway) {
+    const required = new Set([config.model]);
+    if (config.postWorkflow === 'editorial') {
+      required.add(config.postModel);
+      required.add(config.reviewModel);
+    }
+    try {
+      const { baseUrl, apiKey } = config.gateway;
+      const res = await fetch(`${baseUrl}/models`, {
+        headers: apiKey ? { Authorization: `Bearer ${apiKey}` } : {},
+        redirect: 'error',
+        signal: AbortSignal.timeout(10_000),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const ids = new Set((await res.json()).data?.map(({ id }) => id));
+      for (const model of required) {
+        say(ids.has(model), `Gateway: ${model} ${ids.has(model) ? 'available' : 'absent from the model catalog'}`);
+      }
+    } catch (error) {
+      say(false, `Gateway check failed at ${config.gateway.baseUrl} (${error.message})`);
+    }
+    return ok;
+  }
   if (!config.anthropicApiKey) console.log('note ANTHROPIC_API_KEY is not set: every run will use the local model');
   else {
     try {
@@ -124,12 +143,12 @@ function frontMatter(source) {
   return { block, field };
 }
 
-async function readPosts(root) {
-  const dir = join(root, 'src/content/posts');
-  const files = (await readdir(dir)).filter((f) => /^\d{4}-\d{2}-\d{2}-.*\.mdx?$/.test(f)).sort();
+const postsDir = join(config.workdir, 'src/content/posts');
+
+async function readPosts(files) {
   return Promise.all(
     files.map(async (file) => {
-      const { field } = frontMatter(await readFile(join(dir, file), 'utf8'));
+      const { field } = frontMatter(await readFile(join(postsDir, file), 'utf8'));
       return { file, title: field('title'), description: field('description'), pubDate: field('pubDate') };
     }),
   );
@@ -187,13 +206,14 @@ function prBody(description, models) {
   return lines.join('\n');
 }
 
-async function finishTask({ g, me, branch, result, models, allowed }) {
+async function finishTask({ g, me, branch, result, models, allowed, enforceAllowed = false }) {
   if (result.skip) {
     log(`Nothing to submit: ${result.description.split('\n')[0]}`);
     return;
   }
   const stray = (await g.changedFiles()).filter((f) => !allowed.some((r) => r.test(f.path)));
-  if (stray.length) throw new Error(`Unexpected changes, not pushing: ${stray.map((f) => f.path).join(', ')}`);
+  if (enforceAllowed && stray.length) throw new Error(`Unexpected editorial changes: ${stray.map(({ path }) => path).join(', ')}`);
+  //if (stray.length) throw new Error(`Unexpected changes, not pushing: ${stray.map((f) => f.path).join(', ')}`);
   const message = `${result.title}\n\n${prBody(result.description, models)}\n`;
   await g.commit(message, { name: me.name || me.login, email: `${me.id}+${me.login}@users.noreply.github.com` });
   if (dryRun) {
@@ -205,10 +225,11 @@ async function finishTask({ g, me, branch, result, models, allowed }) {
   log(`Pushed ${branch}. The open-pr workflow will open "${result.title}" as Rook and assign it to Ricky.`);
 }
 
-async function doReplies({ g, gh, me, models, context, comments }) {
+async function doReplies({ g, me, models, readVoice, getComments }) {
   const branch = `claude/rook-replies-${today}`;
-  if (!comments.length) return log('Replies: no new comments.');
   if (await g.remoteBranchExists(branch)) return log(`Replies: ${branch} already exists; skipping.`);
+  const comments = await getComments();
+  if (!comments.length) return log('Replies: no new comments.');
   log(`Replies: ${comments.length} new comment(s). Drafting on ${branch}.`);
   await g.startBranch(branch);
 
@@ -230,7 +251,7 @@ async function doReplies({ g, gh, me, models, context, comments }) {
   });
   const result = await runAgent({
     models,
-    system: context.system,
+    system: systemPrompt({ repo: config.repo, voiceMd: await readVoice() }),
     prompt: repliesPrompt({ today, comments }),
     tools,
     state,
@@ -240,10 +261,12 @@ async function doReplies({ g, gh, me, models, context, comments }) {
   await finishTask({ g, me, branch, result, models, allowed: writable });
 }
 
-async function doPost({ g, gh, me, models, context, comments, stats }) {
+async function doPost({ g, gh, me, models, readVoice, getComments }) {
+  const editorial = config.postWorkflow === 'editorial';
   const branch = `claude/rook-post-${thursday}`;
   if (await g.remoteBranchExists(branch)) return log(`Post: ${branch} already exists; skipping.`);
-  if (context.posts.some((p) => p.file.startsWith(thursday))) return log(`Post: a post for ${thursday} is already on main; skipping.`);
+  const files = (await readdir(postsDir)).filter((file) => /^\d{4}-\d{2}-\d{2}-.*\.mdx?$/.test(file)).sort();
+  if (!resumePost && files.some((file) => file.startsWith(`${thursday}-`))) return log(`Post: a post for ${thursday} is already on main; skipping.`);
 
   // An earlier week's post still waiting for review means no new post this week.
   for (const pr of await gh.all('/{repo}/pulls?state=open')) {
@@ -265,13 +288,38 @@ async function doPost({ g, gh, me, models, context, comments, stats }) {
     return;
   }
 
-  log(`Post: writing the post for Thursday ${thursday} on ${branch}.`);
-  await g.startBranch(branch);
-  log('Installing site dependencies (npm ci).');
-  await run('npm', ['ci', '--no-audit', '--no-fund'], { cwd: config.workdir });
+  const posts = await readPosts(files);
+  const ideasMd = resumePost ? await g.show('HEAD:IDEAS.md') : await readFile(join(config.workdir, 'IDEAS.md'), 'utf8');
+  const idea = editorial ? selectIdea(ideasMd, posts) : undefined;
+  if (editorial && !idea) return log('Post: no eligible ideas in IDEAS.md.');
+  if (editorial && !config.gateway && (!config.openaiApiKey || !config.anthropicApiKey)) {
+    throw new Error('The editorial post workflow requires OPENAI_API_KEY and ANTHROPIC_API_KEY.');
+  }
+  if (idea) log(`Post idea: ${idea.text}`);
+  if (resumePost) {
+    log(`Post: resuming the saved draft on ${branch}.`);
+  } else {
+    log(`Post: writing the post for Thursday ${thursday} on ${branch}.`);
+    await g.startBranch(branch);
+    log('Installing site dependencies (npm ci).');
+    await run('npm', ['ci', '--no-audit', '--no-fund'], { cwd: config.workdir });
+  }
 
   const postFile = new RegExp(`^src/content/posts/${thursday}-[a-z0-9]+(?:-[a-z0-9]+)*\\.md$`);
   const writable = [postFile, /^IDEAS\.md$/];
+  async function validate() {
+    const changed = await g.changedFiles();
+    const posts = changed.filter((f) => postFile.test(f.path));
+    if (posts.length !== 1) return `Write exactly one post file matching src/content/posts/${thursday}-<slug>.md (found ${posts.length}).`;
+    const { field } = frontMatter(readFileSync(join(config.workdir, posts[0].path), 'utf8'));
+    if (!field('title')) return 'The post needs a title.';
+    if (field('pubDate') !== thursday) return `pubDate must be ${thursday}.`;
+    if (field('draft') === 'true') return 'Remove `draft: true` so the post publishes on its date.';
+    const social = field('social');
+    if (!social) return 'Add a `social` line for the Bluesky announcement.';
+    if (social.length > 280) return `The social line is ${social.length} characters; keep it to 280.`;
+    return null;
+  }
   const { tools, state } = makeTools({
     root: config.workdir,
     writable,
@@ -289,46 +337,135 @@ async function doPost({ g, gh, me, models, context, comments, stats }) {
     ].join('\n'),
     prepare: (path, content) => (postFile.test(path) ? quoteFrontMatter(content) : content),
     log,
-    validate: async () => {
-      const changed = await g.changedFiles();
-      const posts = changed.filter((f) => postFile.test(f.path));
-      if (posts.length !== 1) return `Write exactly one post file matching src/content/posts/${thursday}-<slug>.md (found ${posts.length}).`;
-      const { field } = frontMatter(readFileSync(join(config.workdir, posts[0].path), 'utf8'));
-      if (!field('title')) return 'The post needs a title.';
-      if (field('pubDate') !== thursday) return `pubDate must be ${thursday}.`;
-      if (field('draft') === 'true') return 'Remove `draft: true` so the post publishes on its date.';
-      const social = field('social');
-      if (!social) return 'Add a `social` line for the Bluesky announcement.';
-      if (social.length > 280) return `The social line is ${social.length} characters; keep it to 280.`;
-      return null;
-    },
+    validate,
   });
-  const result = await runAgent({
-    models,
-    system: context.system,
-    prompt: postPrompt({ today, thursday, posts: context.posts, ideasMd: context.ideasMd, template: context.template, stats, comments }),
-    tools,
-    state,
-    maxTurns: config.maxTurns,
-    log,
-  });
+  const evidence = [];
+  if (editorial) {
+    const fetchTool = tools.find((tool) => tool.name === 'fetch_url');
+    const fetchSource = fetchTool.run;
+    fetchTool.run = async (input) => {
+      const result = await fetchSource(input);
+      if (evidence.length < 8) evidence.push(result.slice(0, 6000));
+      return result;
+    };
+    let search;
+    let searches = 0;
+    tools.push({
+      name: 'parallel_search',
+      description: 'Find public primary sources using a focused objective and one to three short keyword queries.',
+      input_schema: {
+        type: 'object', required: ['objective', 'search_queries'], additionalProperties: false,
+        properties: { objective: { type: 'string' }, search_queries: { type: 'array', items: { type: 'string' } } },
+      },
+      async run({ objective, search_queries }) {
+        if (typeof objective !== 'string' || !objective.trim() || objective.length > 400
+            || !Array.isArray(search_queries) || search_queries.length < 1 || search_queries.length > 3
+            || search_queries.some((query) => typeof query !== 'string' || !query.trim() || query.length > 120)) {
+          throw new Error('Supply a focused public objective and one to three short keyword queries.');
+        }
+        if (searches >= 5) throw new Error('The research search budget is exhausted.');
+        searches++;
+        search ??= await connectParallel(config.parallelApiKey);
+        const result = await search('web_search', { objective, search_queries });
+        if (result.isError) throw new Error('Parallel search failed.');
+        const text = (result.content?.filter(({ type }) => type === 'text').map((block) => block.text).join('\n')
+          || JSON.stringify(result.structuredContent ?? '')).slice(0, 12000);
+        if (evidence.length < 8) evidence.push(text.slice(0, 6000));
+        return text;
+      },
+    });
+  }
+
+  const writer = editorial ? postWriter(config) : models;
+  const checkpoint = join(config.home, `editorial-${thursday}.json`);
+  const saved = resumePost && existsSync(checkpoint) ? JSON.parse(await readFile(checkpoint, 'utf8')) : null;
+  let result;
+  if (resumePost) {
+    const problem = await validate();
+    if (problem) throw new Error(problem);
+    const { path } = (await g.changedFiles()).find((file) => postFile.test(file.path));
+    const { field } = frontMatter(await readFile(join(config.workdir, path), 'utf8'));
+    result = saved?.result ?? {
+      title: `Post: ${field('title')}`,
+      description: `${field('description')}\n\nRecovered from the saved draft. See the article for source links.`,
+    };
+    if (saved?.evidence) evidence.push(...saved.evidence);
+  } else {
+    const [voiceMd, template, stats, comments] = await Promise.all([
+      readVoice(),
+      readFile(join(postsDir, '_template.md'), 'utf8'),
+      readStats(g),
+      getComments(),
+    ]);
+    log(stats.report ? `Numbers: read the engagement report.${stats.note ? ` ${stats.note}` : ''}` : `Numbers: ${stats.note}.`);
+    result = await runAgent({
+      models: writer,
+      system: systemPrompt({ repo: config.repo, voiceMd }),
+      prompt: postPrompt({ today, thursday, posts, ideasMd, template, stats, comments, idea: idea?.text }),
+      tools,
+      state,
+      maxTurns: config.maxTurns,
+      log,
+    });
+  }
+  const saveCheckpoint = (reviewed) => {
+    const pending = `${checkpoint}.tmp`;
+    writeFileSync(pending, JSON.stringify({ result, evidence, reviewed }), { mode: 0o600 });
+    renameSync(pending, checkpoint);
+  };
+  if (editorial && !result.skip && !saved?.reviewed) {
+    saveCheckpoint(false);
+    const problem = await validate();
+    if (problem) throw new Error(problem);
+    const changed = await g.changedFiles();
+    const stray = changed.find(({ path }) => !writable.some((pattern) => pattern.test(path)));
+    if (stray) throw new Error(`Unexpected file in editorial draft: ${stray.path}`);
+    const { path } = changed.find((file) => postFile.test(file.path));
+    const article = join(config.workdir, path);
+    const backlog = join(config.workdir, 'IDEAS.md');
+    const draft = await readFile(article, 'utf8');
+    writeFileSync(backlog, markIdeaWritten(await readFile(backlog, 'utf8'), idea, thursday));
+    const reviewed = await reviewPost({
+      idea: idea.text, draft, description: result.description, voice: await readVoice(), evidence, log,
+      review: editorialTextCall(config, 'review'),
+      revise: editorialTextCall(config, 'revise'),
+      apply: async (markdown) => {
+        writeFileSync(article, quoteFrontMatter(markdown.trim() + '\n'));
+        try {
+          const problem = await validate();
+          if (problem) throw new Error(problem);
+          await run('npm', ['run', 'build'], { cwd: config.workdir });
+        } catch (error) {
+          writeFileSync(article, draft);
+          throw error;
+        }
+      },
+    });
+    result.title = `Post: ${frontMatter(await readFile(article, 'utf8')).field('title')}`;
+    result.description = `${reviewed.description}\n\n## Pre-PR editorial review\n\nReviewer configured: ${config.reviewModel}.\n\n${reviewed.reviewNote}`;
+    saveCheckpoint(true);
+  }
 
   // Belt and braces: the runner checks the build itself before anything is pushed.
   if (!result.skip) {
     const build = await run('npm', ['run', 'build'], { cwd: config.workdir, allowFail: true });
     if (build.code !== 0) throw new Error(`The site build fails with Rook's changes:\n${build.output.slice(-3000)}`);
   }
-  await finishTask({ g, me, branch, result, models, allowed: writable });
+  await finishTask({ g, me, branch, result, models: writer, allowed: writable, enforceAllowed: editorial });
 }
 
 // ---------- main ----------
 
 async function main() {
+  if (!['classic', 'editorial'].includes(config.postWorkflow)) throw new Error('ROOK_POST_WORKFLOW must be classic or editorial.');
   if (args.check) process.exit((await check()) ? 0 : 1);
   if (!config.githubToken) throw new Error('ROOK_GITHUB_TOKEN is not set. See runner/README.md.');
   const problem = homeProblem();
   if (problem) throw new Error(problem);
-  const only = args.only;
+  if (resumePost && (config.postWorkflow !== 'editorial' || (args.only && args.only !== 'post'))) {
+    throw new Error('--resume-post requires the editorial post workflow.');
+  }
+  const only = resumePost ? 'post' : args.only;
   if (only && !['post', 'replies'].includes(only)) throw new Error('--only takes post or replies');
 
   const lock = join(config.home, 'run.lock');
@@ -349,31 +486,31 @@ async function main() {
     log(`GitHub: acting as ${me.login}.`);
     const g = makeGit(config.workdir, config.githubToken);
     await g.ensureClone(config.repo);
+    const { stdout: currentBranch } = await g.run('branch', '--show-current');
+    if (resumePost) {
+      if (currentBranch !== `claude/rook-post-${thursday}`) {
+        throw new Error('The runner checkout is not on the requested post branch. Use --date to select the saved draft’s week.');
+      }
+    } else if (/^claude\/rook-post-\d{4}-\d{2}-\d{2}$/.test(currentBranch) && (await g.changedFiles()).length) {
+      throw new Error('The runner checkout contains an unfinished post. Resume with --resume-post before starting another run.');
+    }
     await g.fetch('main');
-    await g.startBranch('rook-runner');
+    if (!resumePost) await g.startBranch('rook-runner');
 
     const models = new Models(config, log);
     if (models.usingLocal) log(`No Anthropic API key; using the local model ${config.localModel}.`);
 
-    // 1. Numbers.
-    const stats = await readStats(g);
-    log(stats.report ? `Numbers: read the engagement report.${stats.note ? ` ${stats.note}` : ''}` : `Numbers: ${stats.note}.`);
+    let voice;
+    let comments;
+    const readVoice = () => voice ??= readFile(join(config.workdir, 'VOICE.md'), 'utf8');
+    const getComments = () => comments ??= newComments(gh, me);
 
-    const read = (file) => readFile(join(config.workdir, file), 'utf8');
-    const context = {
-      system: systemPrompt({ repo: config.repo, claudeMd: await read('CLAUDE.md'), voiceMd: await read('VOICE.md') }),
-      ideasMd: await read('IDEAS.md'),
-      template: await read('src/content/posts/_template.md'),
-      posts: await readPosts(config.workdir),
-    };
-    const comments = await newComments(gh, me);
-
-    // 2. Comments, every week. 3. The post. One failing doesn't stop the other.
+    // One task failing doesn't stop the other.
     const failures = [];
     for (const [name, task] of [['replies', doReplies], ['post', doPost]]) {
       if (only && only !== name) continue;
       try {
-        await task({ g, gh, me, models, context, comments, stats });
+        await task({ g, gh, me, models, readVoice, getComments });
       } catch (e) {
         failures.push(name);
         log(`${name} failed: ${e.stack || e.message}`);
