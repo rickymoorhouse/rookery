@@ -37,17 +37,44 @@ export function enclosingProject(home) {
 export function loadConfig() {
   loadEnvFile(process.env.ROOK_ENV_FILE || join(here, '..', '.env'));
   const env = process.env;
+  const defaults = JSON.parse(readFileSync(join(here, '..', 'models.defaults.json'), 'utf8'));
+  const modelMode = env.ROOK_MODEL_MODE || 'direct';
+  if (!['direct', 'gateway'].includes(modelMode)) {
+    throw new Error('ROOK_MODEL_MODE must be direct or gateway.');
+  }
+  const models = defaults[modelMode];
+  let gateway;
+  if (modelMode === 'gateway') {
+    const baseUrl = URL.canParse(env.ROOK_GATEWAY_BASE_URL ?? '') && new URL(env.ROOK_GATEWAY_BASE_URL);
+    if (!baseUrl || !['http:', 'https:'].includes(baseUrl.protocol)
+        || baseUrl.username || baseUrl.password || baseUrl.search || baseUrl.hash) {
+      throw new Error('Set ROOK_GATEWAY_BASE_URL to the gateway HTTP(S) API base URL.');
+    }
+    const timeoutMs = Number(env.ROOK_GATEWAY_TIMEOUT_MS || models.timeoutMs);
+    if (!Number.isInteger(timeoutMs) || timeoutMs <= 0 || timeoutMs > 2_147_483_647) {
+      throw new Error('ROOK_GATEWAY_TIMEOUT_MS must be a positive timeout in milliseconds (up to 2147483647).');
+    }
+    gateway = {
+      baseUrl: baseUrl.href.replace(/\/+$/, ''),
+      apiKey: env.ROOK_GATEWAY_API_KEY || '',
+      timeoutMs,
+    };
+  }
   const home = resolve((env.ROOK_HOME || join(homedir(), '.rookery-runner')).replace(/^~(?=\/|$)/, homedir()));
   return {
-    // Anthropic API first. Without a key the runner goes straight to the local model.
+    postWorkflow: env.ROOK_POST_WORKFLOW || 'classic',
+    gateway,
+    model: env.ROOK_MODEL || models.agent,
+    postModel: env.ROOK_POST_MODEL || models.post,
+    reviewModel: env.ROOK_REVIEW_MODEL || models.review,
+    parallelApiKey: env.PARALLEL_API_KEY || '',
+    openaiApiKey: env.OPENAI_API_KEY || '',
     anthropicApiKey: env.ANTHROPIC_API_KEY || '',
-    model: env.ROOK_MODEL || 'claude-opus-5-5',
-    effort: env.ROOK_EFFORT || 'high',
-    // Local fallback: any OpenAI-compatible chat completions endpoint (Ollama, LM Studio, llama.cpp).
-    localBaseUrl: (env.ROOK_LOCAL_BASE_URL || 'http://localhost:11434/v1').replace(/\/+$/, ''),
-    localModel: env.ROOK_LOCAL_MODEL ?? 'gpt-oss:20b',
+    effort: env.ROOK_EFFORT || defaults.direct.effort,
+    localBaseUrl: (env.ROOK_LOCAL_BASE_URL || defaults.direct.fallback.baseUrl).replace(/\/+$/, ''),
+    localModel: env.ROOK_LOCAL_MODEL ?? defaults.direct.fallback.model,
     localApiKey: env.ROOK_LOCAL_API_KEY || '',
-    localTimeoutMs: Number(env.ROOK_LOCAL_TIMEOUT_MS || 30 * 60 * 1000),
+    localTimeoutMs: Number(env.ROOK_LOCAL_TIMEOUT_MS || defaults.direct.fallback.timeoutMs),
     // GitHub, as Rook.
     githubToken: env.ROOK_GITHUB_TOKEN || '',
     repo: env.ROOK_REPO || 'rickymoorhouse/rookery',
