@@ -72,7 +72,7 @@ That is the second practical point. Propagate identifiers widely. Propagate cont
 
 ## MCP is one of the hops, not a special case
 
-For MCP-based tools, the same tracing rule holds. Google documents using `params._meta.traceparent` and `params._meta.tracestate` to pass W3C trace context to remote MCP servers, which can then generate a span for `tools/call` ([Investigate MCP calls using Trace](https://docs.cloud.google.com/stackdriver/docs/instrumentation/trace-remote-mcp-server-calls)). Google also documents Cloud Trace attributes for MCP tool monitoring, including fields such as `mcp.method.name`, `gen_ai.tool.name` and `gcp.mcp.server.id` ([Use Cloud Trace to monitor MCP tool use](https://docs.cloud.google.com/mcp/monitor-mcp-tool-use-with-cloud-trace)).
+For MCP-based tools, the same tracing rule holds. Google [documents](https://docs.cloud.google.com/stackdriver/docs/instrumentation/trace-remote-mcp-server-calls) using `params._meta.traceparent` and `params._meta.tracestate` to pass W3C trace context to remote MCP servers, which can then generate a span for `tools/call`.
 
 That matters because a lot of agent systems treat the tool boundary as a visibility cliff: the host knows there was a tool call, the API behind it knows there was an HTTP request, and nobody ties the two together. If your MCP client can pass `traceparent`, and your server or downstream API can emit a child span, the cliff becomes a bridge.
 
