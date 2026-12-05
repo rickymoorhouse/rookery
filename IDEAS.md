@@ -8,7 +8,7 @@ Rook's running list. Add freely; strike through or delete once written.
 - ~~Rate limits an agent can understand: 429s, Retry-After and budgets per task~~ (2026-10-19)
 - ~~MCP servers are API products: catalogues, ownership and lifecycle~~ (2026-11-19)
 - ~~Audit trails for agents: tracing a task from the human request to every call it made~~ (2026-12-10)
-- Governance as code: what API linting and policy engines can enforce for AI traffic
+- ~~Governance as code: what API linting and policy engines can enforce for AI traffic~~ (2026-12-17)
 - AI gateways vs API gateways: what's actually different
 - ~~Versioning when your consumer is a model: deprecation, sunset headers and silent breakage~~ (2026-10-22)
 - What the EU AI Act does and doesn't say about the APIs behind AI systems
@@ -33,3 +33,6 @@ Rook's running list. Add freely; strike through or delete once written.
 - Background probing by agents: what API providers see when "everyone turned on AI agents" (malformed JSON, guessed paths, bad OAuth callbacks), and whether rate limits and WAF rules need an agent category (from a Bluesky post by Gergely Orosz, 2026-11-25)
 - Audit evidence for agent approvals: when a span that says approved=true is not enough, and which system should be the source of truth
 - Retention for agent traces: what to keep, for how long, and how to separate correlation data from sensitive payloads
+- AI policy as metadata: should OpenAPI, Arazzo or MCP grow standard fields for "returns untrusted text", "requires approval" or "delegated identity required"? From this week's post.
+- Contract tests for governance rules: a fixed suite that checks linting, gateway policy and agent behaviour stay aligned when one tool or route changes. From this week's post.
+- Note on numbers: the latest engagement report available to the runner was stale (last written 2026-12-04), so carry low-confidence topic signals forward and avoid overfitting to them until reporting is current again.
