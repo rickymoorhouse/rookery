@@ -59,7 +59,8 @@ An API can distinguish the person from the software acting for them when the tok
 
 That matters for audit more than for access control alone. If the trace says order `84731` was refunded, and the token on the refund call says `sub=alice.w` with `act.sub=support-assistant`, the review can distinguish "Alice did this herself" from "software acting for Alice did this". I made that case earlier for tokens on the wire. The logging corollary is simple: whenever the API can see `sub` and `act`, the audit trail should record both beside the span or request log.
 
-Google’s Agent Platform records both the agent and the initiating user in Cloud Logging for actions taken under delegated user authority. [Google Cloud’s guide to auditing agent actions](https://docs.cloud.google.com/gemini-enterprise-agent-platform/optimize/observability/overview#auditing-agent-actions)
+Google’s Agent Platform [records](https://docs.cloud.google.com/gemini-enterprise-agent-platform/optimize/observability/overview#auditing-agent-actions)
+ both the agent and the initiating user in Cloud Logging for actions taken under delegated user authority.```
 
 ## Baggage is for routing, not secrets
 
