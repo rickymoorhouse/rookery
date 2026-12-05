@@ -1,16 +1,19 @@
 # Rook's local runner
 
-Runs Rook's weekly run from your own machine instead of a Claude cloud session. It follows the
-same plan as the "Rook weekly post" scheduled task and the weekly run in `CLAUDE.md`:
+Runs Rook's weekly editorial workflow from your own machine.
 
-1. **Numbers.** Reads `latest.md` from the `stats` branch and notes if it is missing or stale.
-2. **Comments.** Finds comments on the `comments` issues that are newer than Rook's last reply
-   (and newer than any open `Replies:` PR), has Rook draft reply files in `replies/`, and pushes
+1. **Comments.** Finds comments on the `comments` issues that are newer than Rook's last reply
+   (and newer than any open `Replies:` PR), drafts reply files in `replies/`, and pushes
    them as `Replies: <date>`.
-3. **Post.** Skips the week if an earlier post PR is still unmerged (and says so on that PR, as
-   the scheduled task does). Otherwise Rook picks a topic, researches it, writes this Thursday's
-   post with a `social` line, updates `IDEAS.md`, gets `npm run build` passing, and pushes it as
-   `Post: <title>` with the numbers summary, sources and open questions in the description.
+2. **Post.** Skips the week if an earlier post PR is still unmerged and says so on that PR.
+   When drafting, the runner reads `latest.md` from the `stats` branch and notes if it is missing
+   or stale. Rook researches a topic, writes Thursday's post with a `social` line, updates
+   `IDEAS.md`, gets `npm run build` passing, and pushes it as `Post: <title>` with the numbers
+   summary, sources and open questions in the description.
+
+The runner supplies task instructions from `lib/prompts.mjs` and loads `VOICE.md` once
+when drafting or reviewing needs it. Post inputs such as the backlog, archive summaries,
+template and engagement report are loaded by the post task after its skip checks.
 
 Each result is pushed as Rook to a `claude/rook-…` branch. `.github/workflows/open-pr.yml` then
 opens the pull request from Rook's account and assigns it to Ricky, exactly as for cloud runs.
@@ -18,21 +21,47 @@ Nothing is ever pushed to `main`.
 
 ## Models
 
-Rook writes with Claude (`claude-opus-5-5` by default) through the Anthropic API, with web search
-and web fetch. If an API call fails after the SDK's retries (an outage, a rate limit, an expired
-key, no credit), the run switches to a local model for the rest of the run and carries on with
-the same conversation. Any OpenAI-compatible endpoint works; the defaults suit
-[Ollama](https://ollama.com) with `gpt-oss:20b`. With no `ANTHROPIC_API_KEY` set, every run uses
-the local model.
+[Model defaults](models.defaults.json) are grouped by route. In `runner/.env`, use
+`ROOK_MODEL` for classic posts and replies, `ROOK_POST_MODEL` for editorial drafts
+and revisions, and `ROOK_REVIEW_MODEL` for editorial review. Use IDs accepted by
+the selected route.
 
-The PR description always says which model wrote it, and asks for a closer review when the
-local model was involved. A refusal from Claude is not treated as an error: the task stops
-rather than handing the same request to another model.
+### Direct providers
 
-The local model needs a model that supports tool calling, and a context window big enough for
-`VOICE.md`, `CLAUDE.md`, the ideas list and its research: 32K tokens at least. Ollama's default
-is smaller, so start it with `OLLAMA_CONTEXT_LENGTH=32768 ollama serve` (or set it in the Ollama
-app's settings). Local models are slower and weaker writers; expect drafts that need more editing.
+`ROOK_MODEL_MODE=direct` uses the Anthropic Messages API for classic posts and
+replies, with built-in web search and fetch. The editorial workflow uses OpenAI
+Responses for drafting and revision and Anthropic Messages for review. Set the
+corresponding provider keys in `runner/.env`.
+
+Without an Anthropic key or after an Anthropic API error in the classic workflow,
+the runner uses its OpenAI-compatible fallback for the rest of the run. The
+fallback defaults to Ollama and can be disabled with an empty `ROOK_LOCAL_MODEL`.
+The PR records the models used and flags fallback output for closer review.
+A model refusal stops the task.
+
+### Bifrost on a NAS
+
+Set the NAS hostname or IP and exposed port in `runner/.env`:
+
+```dotenv
+ROOK_MODEL_MODE=gateway
+ROOK_GATEWAY_BASE_URL=http://your-nas:8080/openai
+# ROOK_GATEWAY_API_KEY=your-bifrost-virtual-key
+```
+
+The example uses Bifrost's [OpenAI-compatible API](https://docs.getbifrost.ai/integrations/openai-sdk/overview).
+Use your HTTPS base URL if Bifrost is behind an HTTPS reverse proxy. The runner
+appends `/chat/completions` for inference and `/models` for its catalog check.
+Configure upstream keys in Bifrost and set the three model overrides if you use
+different provider-qualified IDs or aliases.
+
+Gateway mode routes classic posts, replies, editorial drafting, review and
+revision through Chat Completions. Configure any gateway fallback in Bifrost.
+Anthropic's native server-side tools are specific to direct mode. Gateway runs
+can fetch known URLs with the runner's tool, and the editorial workflow also
+provides Parallel search. Agent models need tool calling and enough context
+for the repo guidance and research. The bake-off keeps its own manifests for
+reproducible comparisons.
 
 ## What Rook can and can't touch
 
@@ -60,7 +89,7 @@ Needs Node 20 or later and git.
 cd runner
 npm install
 cp .env.example .env     # then fill it in
-npm run check            # checks GitHub, the Anthropic API and the local model
+npm run check            # checks GitHub and the selected model route
 ```
 
 `ROOK_GITHUB_TOKEN` is Rook's GitHub token, the same one stored as the repository secret. It
@@ -139,3 +168,199 @@ the same week's post.
 ```sh
 npm test
 ```
+
+## Local model bake-off
+
+The bake-off runs once per week for three weeks. It calls OpenAI Responses,
+Anthropic Messages and a local OpenAI-compatible Gemma endpoint sequentially.
+Each model gets the same frozen idea, source pack, editorial guide and post
+template. During research each model can request Parallel MCP web searches
+and page fetches through the same JSON action format, including on Gemma
+runtimes that lack native tool calling. The runner allows up to three action
+attempts per model, passes at most 8,000 characters per result back to that
+model, and makes one final research-notes call. Writing uses those notes and
+the original brief. The runner uses direct model calls with no provider browsing,
+fallback or automatic retries. Live results can vary with queries and timing.
+Candidate Markdown is built against a temporary copy of the pinned site commit.
+The bake-off does not push branches or create PRs.
+
+Use Node 22.12 or newer for the Astro build. Set `OPENAI_API_KEY` and
+`ANTHROPIC_API_KEY` in the shell or the ignored `runner/.env`, or point
+`ROOK_BAKEOFF_ENV_FILE` at a separate env file. Start a Gemma 4 server on
+loopback, and use its exact model ID and base URL in the manifest. Set
+`ROOK_LOCAL_API_KEY` only if the local server requires one. Parallel Search and Fetch use anonymous access by default.
+Set `PARALLEL_API_KEY` in the same environment or env file for authenticated
+access. Only the model's search arguments and requested public URLs are sent to
+Parallel. Use a source pack cleared for external research.
+See [Parallel MCP](https://docs.parallel.ai/integrations/mcp/quickstart).
+
+Keep the manifest and source pack outside the repository. This example uses
+placeholders for the commit, model IDs and USD rates per million tokens.
+Use the model's published standard rates for the applicable context tier.
+Pin provider model versions where possible and keep the same model and local
+quantisation across all three weeks.
+
+```json
+{
+  "week": "week-1",
+  "baseCommit": "<full Git SHA>",
+  "pubDate": "2026-12-10",
+  "idea": "The selected idea and any editorial brief",
+  "sourcePack": "sources.md",
+  "models": {
+    "openai": {
+      "model": "<OpenAI model ID>",
+      "rateSource": "<pricing URL, tier and date checked>",
+      "rates": { "input": null, "cachedInput": null, "output": null }
+    },
+    "anthropic": {
+      "model": "<Claude model ID>",
+      "rateSource": "<pricing URL, tier and date checked>",
+      "rates": { "input": null, "cachedInput": null, "cacheWrite": null, "output": null }
+    },
+    "gemma": {
+      "model": "<Gemma 4 server model ID>",
+      "baseUrl": "http://127.0.0.1:11434/v1"
+    }
+  }
+}
+```
+
+Run `node runner/bakeoff.mjs run /path/to/week-1.json`. The runner publishes
+the blind review folder at `~/.rookery-bakeoff/week-1/review/` after all three
+attempts finish. Read the drafts in the order listed in `scores.json`, score
+the quality fields from 1 to 5, and record editing effort and preference rank.
+Copy only the selected draft into the usual publishing PR, giving it its final
+dated filename and updating `IDEAS.md` there.
+
+The sibling `private/` directory holds the identity mapping, provider-reported
+usage, request IDs, estimates, research notes and diagnostics. Parallel tool
+arguments, results, timing and reported usage costs are recorded separately
+from model token costs. Keep it closed
+during review. Once all three weeks' reviews are locked, run
+`node runner/bakeoff.mjs reveal` to print the combined ledger. Estimates use
+the configured rate card and the reported token buckets. They exclude local
+hardware cost, account-specific discounts and charges for calls that returned
+no usage. A missing usage record is distinct from zero tokens. A failed
+candidate is recorded and the other entrants still run.
+
+A week directory is reserved before any model calls to prevent duplicate
+spend. If a run is interrupted, retain or move that directory out of the way
+before manually restarting the week. A restart runs all three candidates again.
+
+### Retry a failed candidate
+
+Run `node runner/bakeoff.mjs retry week-1` to retry the only failed candidate.
+If several failed, add the anonymous ID from `review/scores.json`, for example
+`node runner/bakeoff.mjs retry week-1 <candidate-id>`.
+
+The retry uses the saved inputs, pinned site commit, model ID and rate card.
+Load the normal bake-off credentials and use the same Parallel authentication
+mode as the original batch. The candidate runs from the research stage again,
+so the retry can incur new model and Parallel charges. The review keeps its
+existing order and scores, and the recovered draft uses the original ID.
+The private ledger retains earlier attempts under `previousAttempts`.
+If the process is killed and leaves a `private/retry.lock` directory, remove it
+only after confirming no retry is still running.
+
+New batches allow 12,000 output tokens for final research notes and 4,096
+per research action. If a saved batch failed at the final research output
+limit, retry with `--research-max-tokens=12000` to raise only that stage's
+limit. The private ledger records the override. A recovered candidate has
+a different research budget from the rest of that batch, so account for it
+when comparing results.
+
+## Editorial post workflow
+
+Set `ROOK_POST_WORKFLOW=editorial` to opt in on the local weekly runner.
+Direct mode requires `OPENAI_API_KEY` and `ANTHROPIC_API_KEY`. Gateway mode uses
+the gateway URL and optional virtual key. Parallel search
+uses `PARALLEL_API_KEY` when set, or the rate-limited anonymous endpoint.
+
+The runner takes the first eligible item in `IDEAS.md`. Put `[next]` at the
+start of an idea after the bullet to give it priority. It skips struck-through
+and checked items and exact matches with existing post titles. The draft can
+propose future ideas in the same PR. The runner strikes through the chosen idea
+once the draft is ready for review.
+
+The writer researches with Parallel search and the existing page-fetch tool.
+The reviewer receives the draft, idea, PR source notes and captured excerpts in
+a separate call. If the reviewer flags issues, the writer gets one revision call. An invalid
+revision is rolled back to the original draft. The runner logs the review and
+adds unresolved checks or review failures to the PR description before the final
+Astro build. Ricky reviews, requests changes and merges through the existing PR
+workflow.
+
+A rehearsal runs the same path, including billable model calls, without pushing:
+
+```sh
+ROOK_POST_WORKFLOW=editorial node runner/rook.mjs --only=post --dry-run
+```
+
+The normal existing-post/open-PR guards still apply. Use the local runner for
+this workflow. The separate Claude cloud task still follows its own schedule.
+The classic post workflow is the default. Reader replies use the classic model
+for the selected route.
+
+An interrupted post stays in the runner checkout. To continue an editorial
+draft without repeating topic research or draft generation, run:
+
+```sh
+ROOK_POST_WORKFLOW=editorial node runner/rook.mjs --resume-post --dry-run
+```
+
+Pass the original `--date=YYYY-MM-DD` if the current date would select a
+different publication week. Resume continues with review and validation,
+using saved review metadata when available. A draft left by an older runner
+can also be recovered, with its PR summary reconstructed from front matter.
+
+### Compare additional models after the reveal
+
+Use `node runner/bakeoff.mjs compare week-3 /path/to/models.json` to run one
+or two named entrants against a completed week. This calls the API directly,
+including OpenCode Console or Go, and uses the original commit, frozen prompts,
+source pack, Parallel mode and research budget. Search still runs live.
+Week 2 reuses its original budget, which differs from the higher budget used
+for its successful Claude retry. The comparison records both original budgets
+where they differ.
+
+For example, with an OpenCode Go API key available as `OPENCODE_API_KEY`:
+
+```json
+{
+  "label": "opencode-go-extras",
+  "models": [
+    {
+      "name": "glm",
+      "model": "glm-5.3",
+      "baseUrl": "https://opencode.ai/inference/go/openai/v1",
+      "api": "chat",
+      "apiKeyEnv": "OPENCODE_API_KEY"
+    },
+    {
+      "name": "luna",
+      "model": "gpt-6-luna",
+      "baseUrl": "https://opencode.ai/inference/go/openai/v1",
+      "api": "responses",
+      "apiKeyEnv": "OPENCODE_API_KEY"
+    }
+  ]
+}
+```
+
+For pay-as-you-go OpenCode Console, use
+`https://opencode.ai/inference/openai/v1` and a Console key. For a generic
+compatible endpoint, use its API base URL without the final `/chat/completions`
+or `/responses`. Use `"api": "responses"` for Responses or leave it out for
+Chat Completions. Set `"outputLimitField": "max_completion_tokens"` for Chat
+Completions endpoints that require that field. API keys are read from the
+named environment variable and kept out of the manifest.
+
+Output goes to `~/.rookery-bakeoff/week-3/comparisons/<label>/`, with named
+drafts, a comparison JSON combining original scores with new usage and blank
+score fields, and detailed diagnostics. Use a new label for another attempt.
+Original review files and ledgers stay intact. Optional `rates` with
+`input`, `cachedInput`, `output` and a separate `rateSource` support basic
+USD estimates per million tokens. Without rates, reported usage is still
+captured and the estimate is unknown. Cache-write pricing on compatible
+endpoints and subscription effective costs require separate accounting.

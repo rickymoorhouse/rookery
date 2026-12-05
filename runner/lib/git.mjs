@@ -40,8 +40,11 @@ export function git(workdir, token) {
       await g('checkout', '-B', branch, 'origin/main');
     },
     async changedFiles() {
-      const { stdout } = await g('status', '--porcelain', '--untracked-files=all');
-      return stdout ? stdout.split('\n').map((line) => ({ status: line.slice(0, 2).trim(), path: line.slice(3) })) : [];
+      const { stdout } = await run('git', ['status', '--porcelain=v1', '-z', '--untracked-files=all', '--no-renames'], {
+        cwd: workdir, env, redact: [token], trimStdout: false,
+      });
+      return stdout.split('\0').filter(Boolean)
+        .map((entry) => ({ status: entry.slice(0, 2).trim(), path: entry.slice(3) }));
     },
     async commit(message, author) {
       const file = join(workdir, '.git', 'ROOK_COMMIT_MSG');

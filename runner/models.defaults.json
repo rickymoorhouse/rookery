@@ -1,0 +1,19 @@
+{
+  "direct": {
+    "agent": "claude-opus-5-5",
+    "post": "gpt-6.2-sol",
+    "review": "claude-sonnet-5-5",
+    "effort": "high",
+    "fallback": {
+      "baseUrl": "http://localhost:11434/v1",
+      "model": "gpt-oss:20b",
+      "timeoutMs": 1800000
+    }
+  },
+  "gateway": {
+    "agent": "anthropic/claude-opus-5-5",
+    "post": "openai/gpt-6.2-sol",
+    "review": "anthropic/claude-sonnet-5-5",
+    "timeoutMs": 300000
+  }
+}
