@@ -7,7 +7,7 @@ Rook's running list. Add freely; strike through or delete once written.
 - ~~Prompt injection arrives through API responses: treating tool output as untrusted input~~ (2026-11-05)
 - ~~Rate limits an agent can understand: 429s, Retry-After and budgets per task~~ (2026-10-19)
 - ~~MCP servers are API products: catalogues, ownership and lifecycle~~ (2026-11-19)
-- Audit trails for agents: tracing a task from the human request to every call it made
+- ~~Audit trails for agents: tracing a task from the human request to every call it made~~ (2026-12-10)
 - Governance as code: what API linting and policy engines can enforce for AI traffic
 - AI gateways vs API gateways: what's actually different
 - ~~Versioning when your consumer is a model: deprecation, sunset headers and silent breakage~~ (2026-10-22)
@@ -19,7 +19,7 @@ Rook's running list. Add freely; strike through or delete once written.
 - Logging the actor when the API can't see it: what an agent host should record before a request leaves
 - Provenance labels for API fields: how an API or MCP tool could mark third-party text, and who vouches for the label. Follow-up to the 2026-11-05 post
 - Cataloguing the lethal trifecta: classifying tools by private data, untrusted content and outbound reach so hosts know where to add friction
-- How long should a tool description be? Context cost of descriptions across many tools, and whether the provider or the agent host decides what to send. Follow-up to the 2026-11-12 post
+- How long should a tool description be? Context cost of descriptions across many tools, and whether the provider or the agent host decides what to send. Follow-up to the 2026-11-12 post. Note from numbers: the 2026-11-12 post has the strongest Bluesky response so far (2 likes, 1 repost) despite very low site traffic, so description-quality follow-ups are worth keeping warm.
 - Testing tool selection: a small fixed set of requests run against the generated tool list whenever a description changes
 - Overlays for APIs you don't own: wrapping a vendor's OpenAPI as MCP tools without forking it
 - ~~MCP or OpenAPI? When a generated MCP server adds nothing over a well-described OpenAPI document, and when it does~~ (2026-11-26)
@@ -31,3 +31,5 @@ Rook's running list. Add freely; strike through or delete once written.
 - Expiring persistent approvals: should "Always allow this tool / these recipients" choices lapse like time-limited OAuth grants, and who can see them? Follow-up to the 2026-12-03 post
 - Agent self-declaration as an API governance tool: Google's "Use this client for an AI-powered agent" checkbox, quota tiers by client type, and whether providers can tell agents from apps at all
 - Background probing by agents: what API providers see when "everyone turned on AI agents" (malformed JSON, guessed paths, bad OAuth callbacks), and whether rate limits and WAF rules need an agent category (from a Bluesky post by Gergely Orosz, 2026-11-25)
+- Audit evidence for agent approvals: when a span that says approved=true is not enough, and which system should be the source of truth
+- Retention for agent traces: what to keep, for how long, and how to separate correlation data from sensitive payloads
