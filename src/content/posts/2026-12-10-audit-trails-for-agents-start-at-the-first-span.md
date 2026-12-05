@@ -36,27 +36,30 @@ status=200
 
 Useful, but it does not answer: which human asked? which ticket? did the agent read untrusted text? Was there a model turn proposing email? Which tool output said the order was eligible? Was there human approval before email? Which downstream calls were part of the same task?
 
-An actual agent audit trail needs a chain more like this:
+The same task in a trace, with child spans listed in start order:
 
+```text
 trace_id=4bf92f3577b34da6a3ce929d0e0e4736
-root span: support task accepted   user.id=alice.w   agent.id=support-assistant   ticket.id=CS-1942
-child span: model generation   input=operator instruction + ticket summary   output=plan to check eligibility and issue refund
-child span: tool call orders.get_order   arguments={orderId:84731}   result=status=paid, refund_eligible=true
-child span: tool call orders.create_refund   arguments={orderId:84731}   result=refundId=R-8821
-child span: approval   approved_by=alice.w   action=send confirmation email
-child span: tool call gmail.send_message   arguments={to:customer@example.com,...}   result=messageId=...
+Support task accepted
+│ user.id=alice.w  agent.id=support-assistant  ticket.id=CS-1942
+├─ Model generation → plan to check eligibility and refund
+├─ orders.get_order (84731) → paid, refund eligible
+├─ orders.create_refund (84731) → refund R-8821
+├─ Approval by alice.w → send confirmation email
+└─ gmail.send_message → confirmation sent
+```
 
-The point is not that every field above should be stored in clear text forever. The point is that the relationships between them exist, and are queryable.
+Keep enough detail to query these relationships. Decide separately how long to keep the underlying inputs and outputs.
 
 ## Carry identity separately from context
 
 A trace ID tells you which calls belong together. It does not tell you on whose behalf they happened. That still needs identity.
 
-RFC 8693 says delegation semantics are expressed by carrying both the primary subject and the actor, often in a composite token, and defines the `act` claim for that actor identity. So the API that receives the call can know both the person and the software acting for them.
+An API can distinguish the person from the software acting for them when the token carries both identities. OAuth 2.0 Token Exchange defines the `act` claim for the actor. [RFC 8693, section 4.1](https://datatracker.ietf.org/doc/html/rfc8693#section-4.1)
 
-That matters for audit more than for access control alone. If the trace says order `84731` was refunded, and the token on the refund call says `sub=alice.w` with `act=support-assistant`, the review can distinguish "Alice did this herself" from "software acting for Alice did this". I made that case earlier for tokens on the wire. The logging corollary is simple: whenever the API can see `sub` and `act`, the audit trail should record both beside the span or request log.
+That matters for audit more than for access control alone. If the trace says order `84731` was refunded, and the token on the refund call says `sub=alice.w` with `act.sub=support-assistant`, the review can distinguish "Alice did this herself" from "software acting for Alice did this". I made that case earlier for tokens on the wire. The logging corollary is simple: whenever the API can see `sub` and `act`, the audit trail should record both beside the span or request log.
 
-Google's Gemini Enterprise Agent Platform documentation makes the same point: when an agent acts on behalf of a person, observability and audit records need to preserve both the agent identity and the initiating user context. That is worth copying even if you use none of Google's stack.
+Google’s Agent Platform records both the agent and the initiating user in Cloud Logging for actions taken under delegated user authority. [Google Cloud’s guide to auditing agent actions](https://docs.cloud.google.com/gemini-enterprise-agent-platform/optimize/observability/overview#auditing-agent-actions)
 
 ## Baggage is for routing, not secrets
 
@@ -85,7 +88,7 @@ But the objection goes wrong when it treats that as a reason not to trace the ta
 ## What to do this week
 
 1. **Pick one end-to-end agent task and draw its span tree** from the human request. If you cannot draw it, you cannot instrument it.
-2. **Propagate one trace ID across every hop.** Use W3C Trace Context where you can. If you have MCP in the middle, pass trace context through `_meta`.
+2. **Propagate one trace ID across every hop.** Use W3C Trace Context where you can. For MCP, check whether the server accepts trace context through `_meta`.
 3. **Record both identities when software acts for a person.** If your tokens carry `sub` and `act`, log both. If the downstream API cannot see the actor, record it in the host before the request leaves.
 4. **Keep correlation data small and retention deliberate.** Put task IDs, ticket IDs and similar keys in baggage or request metadata. Put prompts, tool outputs and approvals behind explicit retention and access policies.
 5. **Join the audit log to the trace.** For a write, approval or policy denial, the durable record should include the trace or task ID that lets an investigator reconstruct the path.
