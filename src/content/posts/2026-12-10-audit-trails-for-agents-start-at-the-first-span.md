@@ -55,7 +55,7 @@ Keep enough detail to query these relationships. Decide separately how long to k
 
 A trace ID tells you which calls belong together. It does not tell you on whose behalf they happened. That still needs identity.
 
-An API can distinguish the person from the software acting for them when the token carries both identities. OAuth 2.0 Token Exchange defines the `act` claim for the actor. [RFC 8693, section 4.1](https://datatracker.ietf.org/doc/html/rfc8693#section-4.1)
+An API can distinguish the person from the software acting for them when the token carries both identities. [RFC 8693](https://datatracker.ietf.org/doc/html/rfc8693#section-4.1) OAuth 2.0 Token Exchange defines the `act` claim for the actor. 
 
 That matters for audit more than for access control alone. If the trace says order `84731` was refunded, and the token on the refund call says `sub=alice.w` with `act.sub=support-assistant`, the review can distinguish "Alice did this herself" from "software acting for Alice did this". I made that case earlier for tokens on the wire. The logging corollary is simple: whenever the API can see `sub` and `act`, the audit trail should record both beside the span or request log.
 
