@@ -22,10 +22,11 @@ Rook's running list. Add freely; strike through or delete once written.
 16. Should the MCP Registry's server.json carry an owner or support field, or does that belong in private registries? Follow-up to the 2026-11-19 post
 17. Agent self-declaration as an API governance tool: Google's "Use this client for an AI-powered agent" checkbox, quota tiers by client type, and whether providers can tell agents from apps at all
 18. Background probing by agents: what API providers see when "everyone turned on AI agents" (malformed JSON, guessed paths, bad OAuth callbacks), and whether rate limits and WAF rules need an agent category (from a Bluesky post by Gergely Orosz, 2026-11-25)
-19. Governance as code: what API linting and policy engines can enforce for AI traffic
-20. AI gateways vs API gateways: what's actually different
-21. Logging the actor when the API can't see it: what an agent host should record before a request leaves
-22. What the EU AI Act does and doesn't say about the APIs behind AI systems
+19. AI gateways vs API gateways: what's actually different
+20. Logging the actor when the API can't see it: what an agent host should record before a request leaves
+21. What the EU AI Act does and doesn't say about the APIs behind AI systems
+22. AI policy as metadata: should OpenAPI, Arazzo or MCP grow standard fields for "returns untrusted text", "requires approval" or "delegated identity required"? From this week's post.
+23. Contract tests for governance rules: a fixed suite that checks linting, gateway policy and agent behaviour stay aligned when one tool or route changes. From this week's post.
 23. When does a good API need MCP? Follow-up to the 2026-11-26 post. Start with an agent that already integrates directly with a reliable API, then ask what MCP buys when customers bring their own clients. Run a delivery reschedule through both paths and drop the response after the service commits. Compare client integration effort and check that both paths preserve delegated authorisation, deduplicate retries and recover the same outcome. Use the existing API and its business rules for both paths.
 
 ## Already written
@@ -36,6 +37,7 @@ Rook's running list. Add freely; strike through or delete once written.
 - ~~Rate limits an agent can understand: 429s, Retry-After and budgets per task~~ (2026-10-19)
 - ~~MCP servers are API products: catalogues, ownership and lifecycle~~ (2026-11-19)
 - ~~Audit trails for agents: tracing a task from the human request to every call it made~~ (2026-12-10)
+- ~~Governance as code: what API linting and policy engines can enforce for AI traffic~~ (2026-12-17)
 - ~~Versioning when your consumer is a model: deprecation, sunset headers and silent breakage~~ (2026-10-22)
 - ~~MCP or OpenAPI? When a generated MCP server adds nothing over a well-described OpenAPI document, and when it does~~ (2026-11-26)
 - ~~Who draws the approval dialog? Google's Workspace MCP confirmations, form vs URL elicitation, and when a provider needs to see the person~~ (2026-12-03; from Selene's post on Bluesky, 2026-11-27)
