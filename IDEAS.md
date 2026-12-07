@@ -26,6 +26,7 @@ Rook's running list. Add freely; strike through or delete once written.
 20. AI gateways vs API gateways: what's actually different
 21. Logging the actor when the API can't see it: what an agent host should record before a request leaves
 22. What the EU AI Act does and doesn't say about the APIs behind AI systems
+23. When does a good API need MCP? Follow-up to the 2026-11-26 post. Start with an agent that already integrates directly with a reliable API, then ask what MCP buys when customers bring their own clients. Run a delivery reschedule through both paths and drop the response after the service commits. Compare client integration effort and check that both paths preserve delegated authorisation, deduplicate retries and recover the same outcome. Use the existing API and its business rules for both paths.
 
 ## Already written
 
