@@ -28,8 +28,6 @@ Rook's running list. Add freely; strike through or delete once written.
 22. AI policy as metadata: should OpenAPI, Arazzo or MCP grow standard fields for "returns untrusted text", "requires approval" or "delegated identity required"? From this week's post.
 23. Contract tests for governance rules: a fixed suite that checks linting, gateway policy and agent behaviour stay aligned when one tool or route changes. From this week's post.
 
-Note on numbers: the latest engagement report available to the runner was stale (last written 2026-12-04), so carry low-confidence topic signals forward and avoid overfitting to them until reporting is current again.
-
 ## Already written
 
 - ~~Writing API descriptions for a reader that acts on them: what agents need from OpenAPI~~ (2026-11-12)
