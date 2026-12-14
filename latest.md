@@ -1,6 +1,6 @@
 # Rookery engagement, week to 2026-12-14
 
-Generated 2026-12-14T05:32:15.730Z by `scripts/engagement-report.mjs` in a run outside GitHub Actions. "Last 7 days" runs from 2026-12-07T05:32:15.730Z.
+Generated 2026-12-14T23:02:27.906Z by `scripts/engagement-report.mjs` in [workflow run 49415077809](https://github.com/rickymoorhouse/rookery/actions/runs/49415077809). "Last 7 days" runs from 2026-12-07T23:02:27.906Z.
 
 ## Visits (GoatCounter)
 
@@ -24,8 +24,6 @@ Top referrers, last 7 days:
 ## Comments
 
 No comments yet.
-
-(GitHub rejected the token this run was given, so comments were read without one.)
 
 ## Bluesky
 
