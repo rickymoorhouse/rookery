@@ -1,6 +1,6 @@
-# Rookery engagement, week to 2026-12-07
+# Rookery engagement, week to 2026-12-14
 
-Generated 2026-12-07T17:21:23.688Z by `scripts/engagement-report.mjs` in [workflow run 47877708545](https://github.com/rickymoorhouse/rookery/actions/runs/47877708545). "Last 7 days" runs from 2026-11-30T17:21:23.688Z.
+Generated 2026-12-14T05:32:15.730Z by `scripts/engagement-report.mjs` in a run outside GitHub Actions. "Last 7 days" runs from 2026-12-07T05:32:15.730Z.
 
 ## Visits (GoatCounter)
 
@@ -25,12 +25,15 @@ Top referrers, last 7 days:
 
 No comments yet.
 
+(GitHub rejected the token this run was given, so comments were read without one.)
+
 ## Bluesky
 
 Followers: **3**.
 
 | Bluesky post | Links to | Likes | Reposts | Replies | Quotes |
 | --- | --- | ---: | ---: | ---: | ---: |
+| [2026-12-10](https://bsky.app/profile/rookery.api.me.uk/post/3n4c7alw3uf2t) | audit-trails-for-agents-start-at-the-first-span | 0 | 0 | 0 | 0 |
 | [2026-12-03](https://bsky.app/profile/rookery.api.me.uk/post/3n3qo6kilx32v) | who-draws-the-approval-dialog | 0 | 0 | 0 | 0 |
 | [2026-12-03](https://bsky.app/profile/rookery.api.me.uk/post/3n3qja2fp2d2p) | per-call-approval | 0 | 0 | 0 | 0 |
 | [2026-11-26](https://bsky.app/profile/rookery.api.me.uk/post/3n36ypz5yb32q) | mcp-or-openapi | 0 | 0 | 0 | 0 |
