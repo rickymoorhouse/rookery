@@ -45,6 +45,11 @@ jobs:
           BASE_PATH: ${{ steps.pages.outputs.base_path }}
           # Visit counting is only switched on for the live site.
           GOATCOUNTER_CODE: ${{ github.event_name != 'pull_request' && vars.GOATCOUNTER_CODE || '' }}
+      - name: Validate replies
+        if: github.event_name == 'pull_request'
+        run: |
+          node --test scripts/check-replies.test.mjs
+          node scripts/check-replies.mjs
       - uses: actions/upload-pages-artifact@v3
         if: github.event_name != 'pull_request'
         with:
