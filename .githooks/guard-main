@@ -17,5 +17,9 @@ case "$(basename "$0")" in
       echo "Refusing to commit on main. Switch to a claude/ branch first." >&2
       exit 1
     fi
+    # Only start Node for staged reply changes. Treat renames as delete/add.
+    if ! git diff --cached --quiet --no-renames --diff-filter=AMT -- 'replies/*.md'; then
+      exec node scripts/check-replies.mjs
+    fi
     ;;
 esac

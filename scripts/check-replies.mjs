@@ -1,6 +1,5 @@
-// Offline PR check. Import only the counting helpers, never the posting scripts.
-import { readdir, readFile } from 'node:fs/promises';
-import { join } from 'node:path';
+// Offline pre-commit check. Import only the counting helpers, never the posting scripts.
+import { execFileSync } from 'node:child_process';
 import { MAX_LENGTH, weightedLength } from './lib/x.mjs';
 import { statusLength } from './lib/mastodon.mjs';
 
@@ -23,8 +22,9 @@ const formats = {
   },
 };
 
-function field(front, key) {
+function field(front, key, fallback) {
   const lines = front.split('\n').filter((line) => line.startsWith(key + ':'));
+  if (!lines.length && fallback !== undefined) return fallback;
   if (lines.length !== 1) throw new Error(`expected exactly one ${key} field`);
   return lines[0].slice(key.length + 1).trim();
 }
@@ -46,27 +46,26 @@ function validate(source, platform) {
   if (/["\s]/.test(target) || !link.test(target) || !URL.canParse(target)) {
     throw new Error(`invalid ${platform} post link in reply_to`);
   }
-  if (!['true', 'false'].includes(field(front, 'follow'))) {
+  if (!['true', 'false'].includes(field(front, 'follow', 'false'))) {
     throw new Error('follow must be true or false');
   }
   const length = count(text);
   if (length > limit) throw new Error(`reply is ${length} characters (limit ${limit})`);
 }
 
-for (const platform of ['', ...Object.keys(formats)]) {
-  const dir = join('replies', platform);
-  const files = await readdir(dir).catch((error) => {
-    if (platform && error.code === 'ENOENT') return []; // No replies here yet.
-    throw error;
-  });
-  for (const name of files.sort()) {
-    if (!name.endsWith('.md') || name === 'README.md') continue;
-    const file = join(dir, name);
-    try {
-      validate(await readFile(file, 'utf8'), platform);
-    } catch (error) {
-      console.error(`${file}: ${error.message}`);
-      process.exitCode = 1;
-    }
+// Read the index twice: both the paths and the bytes must match the proposed commit,
+// even when a file has unstaged edits. With rename detection off, destinations are adds.
+const git = (...args) => execFileSync('git', args, { encoding: 'utf8' });
+const staged = git('diff', '--cached', '--name-only', '-z', '--no-renames', '--diff-filter=AMT', '--', 'replies/*.md');
+for (const file of staged.split('\0')) {
+  const parts = file.split('/');
+  if (!file || parts.length > 3 || parts.at(-1) === 'README.md') continue;
+  const platform = parts.length === 3 ? parts[1] : '';
+  if (platform && !Object.hasOwn(formats, platform)) continue;
+  try {
+    validate(git('cat-file', 'blob', ':' + file), platform);
+  } catch (error) {
+    console.error(`${file}: ${error.message}`);
+    process.exitCode = 1;
   }
 }
