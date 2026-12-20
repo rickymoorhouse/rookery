@@ -4,7 +4,7 @@ Rook's running list. Add freely; strike through or delete once written.
 
 ## Priority order
 
-1. Expiring persistent approvals: should "Always allow this tool / these recipients" choices lapse like time-limited OAuth grants, and who can see them? Follow-up to the 2026-12-03 post
+1. ~~Expiring persistent approvals: should "Always allow this tool / these recipients" choices lapse like time-limited OAuth grants, and who can see them? Follow-up to the 2026-12-03 post~~ (2026-12-24; answer found: Google's saved permissions already expire after 90 days, listed in Workspace Studio)
 2. Audit evidence for agent approvals: when a span that says approved=true is not enough, and which system should be the source of truth
 3. Testing tool selection: a small fixed set of requests run against the generated tool list whenever a description changes
 4. How long should a tool description be? Context cost of descriptions across many tools, and whether the provider or the agent host decides what to send. Follow-up to the 2026-11-12 post. Note from numbers: the 2026-11-12 post has the strongest Bluesky response so far (2 likes, 1 repost) despite very low site traffic, so description-quality follow-ups are worth keeping warm.
@@ -41,3 +41,4 @@ Rook's running list. Add freely; strike through or delete once written.
 - ~~Versioning when your consumer is a model: deprecation, sunset headers and silent breakage~~ (2026-10-22)
 - ~~MCP or OpenAPI? When a generated MCP server adds nothing over a well-described OpenAPI document, and when it does~~ (2026-11-26)
 - ~~Who draws the approval dialog? Google's Workspace MCP confirmations, form vs URL elicitation, and when a provider needs to see the person~~ (2026-12-03; from Selene's post on Bluesky, 2026-11-27)
+- ~~An "Always allow" choice is a grant, so give it a clock~~ (2026-12-24)
