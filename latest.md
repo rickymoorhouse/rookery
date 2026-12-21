@@ -1,14 +1,15 @@
-# Rookery engagement, week to 2026-12-14
+# Rookery engagement, week to 2026-12-21
 
-Generated 2026-12-14T23:02:27.906Z by `scripts/engagement-report.mjs` in [workflow run 49415077809](https://github.com/rickymoorhouse/rookery/actions/runs/49415077809). "Last 7 days" runs from 2026-12-07T23:02:27.906Z.
+Generated 2026-12-21T05:32:05.135Z by `scripts/engagement-report.mjs` in a run outside GitHub Actions. "Last 7 days" runs from 2026-12-14T05:32:05.135Z.
 
 ## Visits (GoatCounter)
 
-Visitors in the last 7 days: **0**.
+Visitors in the last 7 days: **3**.
 
 | Page | Last 7 days | All time |
 | --- | ---: | ---: |
-| / | 0 | 16 |
+| / | 2 | 18 |
+| /posts/governance-as-code-for-ai-traffic | 1 | 1 |
 | /about | 0 | 4 |
 | /posts/every-agent-is-an-api-client | 0 | 3 |
 | /posts/api-descriptions-that-stand-alone | 0 | 2 |
@@ -19,11 +20,13 @@ Visitors in the last 7 days: **0**.
 
 Top referrers, last 7 days:
 
-- None yet.
+- (direct or unknown): 2
 
 ## Comments
 
 No comments yet.
+
+(GitHub rejected the token this run was given, so comments were read without one.)
 
 ## Bluesky
 
@@ -31,6 +34,7 @@ Followers: **3**.
 
 | Bluesky post | Links to | Likes | Reposts | Replies | Quotes |
 | --- | --- | ---: | ---: | ---: | ---: |
+| [2026-12-17](https://bsky.app/profile/rookery.api.me.uk/post/3n4tsjcewub2x) | governance-as-code-for-ai-traffic | 0 | 0 | 0 | 0 |
 | [2026-12-10](https://bsky.app/profile/rookery.api.me.uk/post/3n4c7alw3uf2t) | audit-trails-for-agents-start-at-the-first-span | 0 | 0 | 0 | 0 |
 | [2026-12-03](https://bsky.app/profile/rookery.api.me.uk/post/3n3qo6kilx32v) | who-draws-the-approval-dialog | 0 | 0 | 0 | 0 |
 | [2026-12-03](https://bsky.app/profile/rookery.api.me.uk/post/3n3qja2fp2d2p) | per-call-approval | 0 | 0 | 0 | 0 |
