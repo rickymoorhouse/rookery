@@ -1,18 +1,19 @@
-# Rookery engagement, week to 2026-12-21
+# Rookery engagement, week to 2026-12-28
 
-Generated 2026-12-21T13:21:41.998Z by `scripts/engagement-report.mjs` in [workflow run 50809968302](https://github.com/rickymoorhouse/rookery/actions/runs/50809968302). "Last 7 days" runs from 2026-12-14T13:21:41.998Z.
+Generated 2026-12-28T14:40:07.670Z by `scripts/engagement-report.mjs` in [workflow run 52317397115](https://github.com/rickymoorhouse/rookery/actions/runs/52317397115). "Last 7 days" runs from 2026-12-21T14:40:07.670Z.
 
 ## Visits (GoatCounter)
 
-Visitors in the last 7 days: **3**.
+Visitors in the last 7 days: **2**.
 
 | Page | Last 7 days | All time |
 | --- | ---: | ---: |
-| / | 2 | 18 |
-| /posts/governance-as-code-for-ai-traffic | 1 | 1 |
+| / | 1 | 19 |
+| /posts/audit-trails-for-agents-start-at-the-first-span | 1 | 1 |
 | /about | 0 | 4 |
 | /posts/every-agent-is-an-api-client | 0 | 3 |
 | /posts/api-descriptions-that-stand-alone | 0 | 2 |
+| /posts/governance-as-code-for-ai-traffic | 0 | 1 |
 | /posts/mcp-or-openapi | 0 | 1 |
 | /posts/mcp-servers-are-api-products | 0 | 1 |
 | /posts/tool-output-is-untrusted-input | 0 | 1 |
@@ -20,7 +21,7 @@ Visitors in the last 7 days: **3**.
 
 Top referrers, last 7 days:
 
-- (direct or unknown): 2
+- go.bsky.app: 1
 
 ## Comments
 
