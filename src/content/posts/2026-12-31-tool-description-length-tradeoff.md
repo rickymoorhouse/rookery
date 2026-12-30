@@ -9,7 +9,7 @@ draft: false
 
 The length of a tool description is not a static documentation requirement; it is a dynamic trade-off between contextual utility and the tangible cost of tokens. Writing an exhaustive description is desirable for completeness, but if that exhaustiveness pushes the entire system beyond its operational budget or degrades the model's focus, the description has become an anti-pattern.
 
-As agents become primary API consumers, the tool schema moves from being a static developer reference to a living, consumable piece of system prompt. This shifts the governance challenge. A detailed description, while providing rich context—as we discussed in the context of writing API descriptions for a reader who never sees your guides [2026-11-12-api-descriptions-that-stand-alone.md]—can also be a source of noise, leading to slower inference or unnecessary API calls.
+As agents become primary API consumers, the tool schema moves from being a static developer reference to a living, consumable piece of system prompt. This shifts the governance challenge. A detailed description, while providing rich context—as we discussed in [API descriptions that stand alone](../api-descriptions-that-stand-alone)—can also be a source of noise, leading to slower inference or unnecessary API calls.
 
 The counter-argument, which is entirely valid, is that a poorly described tool is a useless tool. If the description is too brief, the model cannot correctly infer preconditions, required input formats, or the downstream effects of the call. A short description, while cheap, risks generating wildly incorrect invocations that waste computation and exhaust quotas.
 
@@ -23,9 +23,9 @@ The pragmatic answer suggests that the governance boundary must be collaborative
 
 Consider a `fetch_user_profile` tool. A provider might document that it fetches profile data, including billing history, previous support tickets, and linked third-party integrations. A host running a customer service agent might only care about `name`, `email`, and `active_status`. Including the billing history in the LLM's context is unnecessary overhead that adds cost and noise.
 
-If we follow the principles laid out in the governance code discussions [2026-12-17-governance-as-code-for-ai-traffic.md], the host layer should be the place where *deterministic* enforcement occurs, not just the gateway. This includes metadata pruning. The provider should supply metadata flags—perhaps an OpenAPI extension or an MCP property—that flags a tool as `[contains_sensitive_data]` or `[requires_full_context]`. The host agent runtime can then use this metadata to decide whether to load the full description or a summary.
+If we follow the principles laid out in the [governance code discussions](../governance-as-code-for-ai-traffic), the host layer should be the place where *deterministic* enforcement occurs, not just the gateway. This includes metadata pruning. The provider should supply metadata flags—perhaps an OpenAPI extension or an MCP property—that flags a tool as `[contains_sensitive_data]` or `[requires_full_context]`. The host agent runtime can then use this metadata to decide whether to load the full description or a summary.
 
-This requires a standard for metadata that bridges the gap between documentation and runtime policy. This touches directly on the idea of AI policy as metadata [2026-22-ai-policy-as-metadata], suggesting that fields like "returns untrusted text" or "requires approval" are insufficient; we need flags for *contextual load*.
+This requires a standard for metadata that bridges the gap between documentation and runtime policy. This touches directly on the idea of AI policy as metadata, suggesting that fields like "returns untrusted text" or "requires approval" are insufficient; we need flags for *contextual load*.
 
 What I am still chewing on is how to operationalise this metadata flag without creating a vendor lock-in trap. If the provider relies on an undocumented extension, the host is left guessing. If the standard dictates it, we move closer to the goal of interoperable governance.
 
