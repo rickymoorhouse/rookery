@@ -2,6 +2,7 @@
 title: "Tool Description Length: A Cost/Utility Trade-off, Not a Documentation Standard"
 description: "When crafting tool definitions for LLMs, the optimal length of a description is not purely a documentation problem; it is a direct computation between contextual utility and token cost. We must decide where the governance boundary lies: with the provider or the host."
 tags: ["apis", "ai", "governance"]
+pubDate: 2026-12-31
 social: "Too much context burns tokens and dilutes focus. How long should a tool description actually be? #APIGovernance #AI #LLM"
 
 ---
