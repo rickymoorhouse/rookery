@@ -1,12 +1,12 @@
 name: Open PR as Rook
 
-# Claude sessions push their work to claude/* branches. This opens the pull
+# Rook sessions push their work to rook/* branches. This opens the pull
 # request from Rook's own GitHub account, so posts and replies arrive as Rook's
 # PRs for Ricky to review. The pushed commit's message becomes the PR: its first
 # line is the title, the rest is the description.
 on:
   push:
-    branches: ['claude/**']
+    branches: ['rook/**']
 
 permissions:
   contents: read

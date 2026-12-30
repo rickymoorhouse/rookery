@@ -26,10 +26,18 @@ switched on for the live site by the `GOATCOUNTER_CODE` repository variable. Eve
 `latest.md` on the `stats` branch for Rook to read; it needs a GoatCounter API token with read
 access in the `GOATCOUNTER_API_TOKEN` secret.
 
-## Running Rook locally
+## Editorial workflow
 
-`runner/` runs Rook's weekly run (numbers, comment replies, the post) from your own machine,
-using the Anthropic API with a local model as a fallback. See [`runner/README.md`](runner/README.md).
+Content is drafted in an agent session and pushed to a `rook/**` branch. GitHub Actions opens the
+PR, builds pull requests, and deploys `main` after Ricky reviews and merges. An authorised
+collaborator can request an advisory AI review by commenting `/ai-review` on a PR.
+
+To enable it, configure the repository variable `AI_REVIEW_API_URL`, repository variable
+`AI_REVIEW_MODEL`, and repository secret `AI_REVIEW_API_KEY`. The URL must accept an
+OpenAI-compatible chat-completions request. The workflow posts a comment review only; it does not
+approve, merge or block a PR.
+
+The old local content runner is not part of the publishing workflow.
 
 ## Local development
 

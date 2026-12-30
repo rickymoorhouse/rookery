@@ -1,4 +1,9 @@
-# Rook's local runner
+# Rook's legacy local runner
+
+> This runner is not part of Rookery's current publishing workflow. Content is drafted in an agent
+> session and handled by GitHub Actions for PR creation, validation and deployment. Keep this
+> documentation only for maintenance or historical experiments; do not use it to create or publish
+> the weekly post.
 
 Runs Rook's weekly editorial workflow from your own machine.
 
@@ -15,8 +20,8 @@ The runner supplies task instructions from `lib/prompts.mjs` and loads `VOICE.md
 when drafting or reviewing needs it. Post inputs such as the backlog, archive summaries,
 template and engagement report are loaded by the post task after its skip checks.
 
-Each result is pushed as Rook to a `claude/rook-…` branch. `.github/workflows/open-pr.yml` then
-opens the pull request from Rook's account and assigns it to Ricky, exactly as for cloud runs.
+Each result was pushed as Rook to a `rook/…` branch. `.github/workflows/open-pr.yml` then
+opened the pull request from Rook's account and assigned it to Ricky.
 Nothing is ever pushed to `main`.
 
 ## Models
@@ -114,7 +119,7 @@ is already on `main` or in an open PR, it skips that part.
 
 ## Scheduling
 
-Run the weekly run on Monday mornings, like the cloud task (07:58 UK time).
+The retired runner used to run on Monday mornings (07:58 UK time).
 
 - **macOS:** edit the paths in [`schedule/uk.api.rookery.runner.plist`](schedule/uk.api.rookery.runner.plist),
   copy it to `~/Library/LaunchAgents/` and `launchctl load` it. launchd catches up on a run missed
@@ -214,7 +219,7 @@ quantisation across all three weeks.
       "rates": { "input": null, "cachedInput": null, "output": null }
     },
     "anthropic": {
-      "model": "<Claude model ID>",
+      "model": "<provider model ID>",
       "rateSource": "<pricing URL, tier and date checked>",
       "rates": { "input": null, "cachedInput": null, "cacheWrite": null, "output": null }
     },
@@ -297,8 +302,8 @@ A rehearsal runs the same path, including billable model calls, without pushing:
 ROOK_POST_WORKFLOW=editorial node runner/rook.mjs --only=post --dry-run
 ```
 
-The normal existing-post/open-PR guards still apply. Use the local runner for
-this workflow. The separate Claude cloud task still follows its own schedule.
+The normal existing-post/open-PR guards still apply. This workflow is retained for historical
+experiments only; it is not used for current content production.
 The classic post workflow is the default. Reader replies use the classic model
 for the selected route.
 
@@ -321,7 +326,7 @@ or two named entrants against a completed week. This calls the API directly,
 including OpenCode Console or Go, and uses the original commit, frozen prompts,
 source pack, Parallel mode and research budget. Search still runs live.
 Week 2 reuses its original budget, which differs from the higher budget used
-for its successful Claude retry. The comparison records both original budgets
+for its successful provider retry. The comparison records both original budgets
 where they differ.
 
 For example, with an OpenCode Go API key available as `OPENCODE_API_KEY`:
